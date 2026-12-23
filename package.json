@@ -1,0 +1,24 @@
+{
+  "name": "google-drive-bulk-downloader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bulk-download Google Drive files from a list of links and package them into a ZIP.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "all": "npm install --no-audit --no-fund && node download.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "googleapis": "^144.0.0",
+    "helmet": "^8.0.0",
+    "morgan": "^1.10.0"
+  }
+}
