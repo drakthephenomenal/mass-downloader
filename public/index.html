@@ -1,1 +1,137 @@
-kkk
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DriveDrop — Google Drive Bulk Downloader</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334e;--muted:#9aa9c2;--text:#f3f6fc;--blue:#79a8ff;--green:#58d6a0;--red:#ff8585}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#1c3159 0%,transparent 65%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    .wrap{max-width:960px;margin:auto;padding:38px 20px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:42px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:19px;letter-spacing:-.4px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#77a9ff,#8c7bff);display:grid;place-items:center;color:#081226;font-size:22px}
+    .subtle{color:var(--muted)}.card{background:linear-gradient(180deg,#151f35,#11192b);border:1px solid var(--line);border-radius:20px;padding:25px;box-shadow:0 20px 70px #0003}
+    h1{font-size:clamp(28px,5vw,42px);line-height:1.1;letter-spacing:-1.3px;margin:0 0 12px}.lead{font-size:16px;color:var(--muted);max-width:650px;margin:0 0 26px}
+    .auth{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.btn{border:0;border-radius:11px;padding:12px 17px;font-weight:700;font-size:14px;cursor:pointer;background:#7daaff;color:#071327}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#202d46;color:#dce7fb;border:1px solid #354563}.btn.ghost{background:transparent;color:#dce7fb;border:1px solid var(--line)}
+    .status{font-size:13px;color:var(--muted)}.status.ok{color:var(--green)}.status.bad{color:var(--red)}
+    label{display:block;font-weight:650;margin:24px 0 9px}.input{width:100%;min-height:190px;resize:vertical;background:#0b1324;color:var(--text);border:1px solid #33435f;border-radius:13px;padding:15px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}.input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #79a8ff22}
+    .hint{font-size:12px;color:var(--muted);margin-top:8px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:23px 0}.stat{background:#0d1628;border:1px solid var(--line);border-radius:13px;padding:13px 15px}.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}
+    .progress{height:8px;border-radius:10px;background:#25334c;overflow:hidden;margin:12px 0 5px}.bar{height:100%;width:0;background:linear-gradient(90deg,#7daaff,#58d6a0);transition:width .25s}
+    .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:13px;margin-top:15px}table{width:100%;border-collapse:collapse;min-width:560px;font-size:13px}th,td{text-align:left;padding:11px 13px;border-bottom:1px solid #26334e}th{color:var(--muted);font-weight:600;background:#101a2d}tr:last-child td{border:0}.pill{font-size:11px;border-radius:20px;padding:3px 8px;background:#24344f;color:#cbd9f2}.pill.ready{color:var(--green);background:#12352f}.pill.error,.pill.invalid{color:var(--red);background:#3b202b}
+    .foot{font-size:12px;color:var(--muted);margin-top:20px}.foot a{color:#9dbdff}.user{display:flex;align-items:center;gap:8px}.user img{width:28px;height:28px;border-radius:50%}
+    @media(max-width:620px){.wrap{padding:22px 14px 50px}.card{padding:18px}.top{margin-bottom:28px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:19px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">↓</div> DriveDrop</div>
+    <div class="auth" id="authArea"><span class="status" id="authStatus">Checking sign-in…</span></div>
+  </header>
+  <main>
+    <h1>All your Drive files.<br><span style="color:#91b6ff">One ZIP download.</span></h1>
+    <p class="lead">Paste a list of Google Drive file links, check which ones you can access, then download them together in a single ZIP. Public and private files are supported through your Google account.</p>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+        <div><b>1. Add your file links</b><div class="subtle" style="font-size:13px">Links, or numbered titles each followed by a link</div></div>
+        <span class="pill">Up to 1,000 links</span>
+      </div>
+      <label for="links">Google Drive links</label>
+      <textarea id="links" class="input" placeholder="https://drive.google.com/file/d/FILE_ID/view&#10;https://drive.google.com/open?id=FILE_ID&#10;https://docs.google.com/document/d/FILE_ID/edit"></textarea>
+      <div class="hint">Also accepts a .txt or .csv file. Duplicate links are automatically detected.</div>
+      <div class="actions">
+        <button class="btn" id="checkBtn" disabled>Check links</button>
+        <button class="btn secondary" id="fileBtn">Upload link list</button>
+        <input type="file" id="fileInput" accept=".txt,.csv,text/plain,text/csv" hidden>
+        <button class="btn ghost" id="clearBtn">Clear</button>
+      </div>
+      <div id="resultsArea" hidden>
+        <div class="stats">
+          <div class="stat"><b id="total">0</b><span>Total links</span></div>
+          <div class="stat"><b id="ready">0</b><span>Ready to download</span></div>
+          <div class="stat"><b id="failed">0</b><span>Need attention</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+          <b>2. Review files</b><span class="status" id="reviewStatus"></span>
+        </div>
+        <div class="tablewrap"><table><thead><tr><th>File name / link</th><th>Type</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <div class="actions" style="margin-top:18px">
+          <button class="btn" id="downloadBtn" disabled>Download ready files as ZIP</button>
+          <span class="status" id="downloadStatus"></span>
+        </div>
+        <div class="progress" id="progressWrap" hidden><div class="bar" id="bar"></div></div>
+      </div>
+    </section>
+    <p class="foot">Your Google account is used only to read the Drive files you authorize. This app does not bypass file permissions. Google Docs are exported as PDF, Sheets as XLSX, Slides as PDF, and Drawings as PNG. For production use, configure HTTPS, a persistent session store, and your own Google OAuth credentials.</p>
+  </main>
+</div>
+<script src="/parse.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let inspected = [];
+let signedIn = false;
+function setStatus(el, msg, cls=""){ el.textContent=msg; el.className="status "+cls; }
+async function refreshStatus(){
+  try{
+    const r=await fetch("/api/status"); const s=await r.json();
+    signedIn=s.signedIn;
+    if(signedIn){
+      $("authArea").innerHTML=`<div class="user">${s.user?.picture?`<img src="${s.user.picture}" alt="">`:""}<span class="status ok">${escapeHtml(s.user?.email||"Google account connected")}</span></div><button class="btn ghost" id="logoutBtn">Sign out</button>`;
+      $("logoutBtn").onclick=async()=>{await fetch("/auth/logout",{method:"POST"});location.reload()};
+      $("checkBtn").disabled=false;
+    }else if(s.configured){
+      $("authArea").innerHTML='<a class="btn" href="/auth/google" style="text-decoration:none">Sign in with Google</a>';
+      $("checkBtn").disabled=true;
+    }else{
+      $("authArea").innerHTML='<span class="status bad">OAuth setup required — see README</span>';
+      $("checkBtn").disabled=true;
+    }
+  }catch{setStatus($("authStatus"),"Could not reach server","bad")}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+let parsed = [];
+function getLinks(){parsed=parseList($("links").value).items;return parsed.map(x=>x.url)}
+$("fileBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=async e=>{const f=e.target.files[0];if(f)$("links").value=await f.text();e.target.value=""};
+$("clearBtn").onclick=()=>{$("links").value="";$("resultsArea").hidden=true;inspected=[]};
+$("checkBtn").onclick=async()=>{
+  const links=getLinks(); if(!links.length)return alert("Paste or upload at least one link.");
+  if(links.length>1000)return alert("Please use 1,000 links or fewer per batch.");
+  $("checkBtn").disabled=true; $("checkBtn").textContent="Checking…";
+  try{
+    const r=await fetch("/api/inspect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({links})});
+    const data=await r.json(); if(!r.ok)throw new Error(data.error||"Could not check links.");
+    inspected=data.results.map(x=>({...x,title:parsed[x.index].title,num:parsed[x.index].num}));data.results=inspected.map(x=>({...x,name:x.title||x.name})); renderResults(data);
+  }catch(e){alert(e.message)}
+  finally{$("checkBtn").disabled=!signedIn;$("checkBtn").textContent="Check links"}
+};
+function renderResults(data){
+  $("resultsArea").hidden=false;$("total").textContent=data.total;$("ready").textContent=data.ready;$("failed").textContent=data.total-data.ready;
+  $("rows").innerHTML=data.results.map(x=>{
+    const status=x.status==="ready"?"Ready":x.status==="duplicate"?"Duplicate":x.status==="invalid"?"Invalid":"No access";
+    const type=x.mimeType?x.mimeType.replace("application/vnd.google-apps.","Google "):"—";
+    return `<tr><td><div style="font-weight:600">${escapeHtml(x.name||x.url||"Unknown file")}</div>${x.error?`<div class="hint">${escapeHtml(x.error)}</div>`:""}</td><td>${escapeHtml(type)}</td><td><span class="pill ${x.status}">${status}</span></td></tr>`;
+  }).join("");
+  $("downloadBtn").disabled=!data.ready;
+  setStatus($("reviewStatus"),`${data.ready} file(s) ready`);
+}
+$("downloadBtn").onclick=async()=>{
+  const items=inspected.filter(x=>x.status==="ready").map(x=>({id:x.id,title:x.title,num:x.num}));
+  if(!items.length)return;
+  $("downloadBtn").disabled=true; $("downloadBtn").textContent="Preparing ZIP…";
+  $("progressWrap").hidden=false;$("bar").style.width="15%";
+  setStatus($("downloadStatus"),"Downloading and compressing on the server…");
+  try{
+    const r=await fetch("/api/download-zip",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||"ZIP creation failed.");}
+    $("bar").style.width="75%";
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="google-drive-downloads.zip";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);$("bar").style.width="100%";
+    setStatus($("downloadStatus"),"ZIP downloaded. Check your Downloads folder.","ok");
+  }catch(e){setStatus($("downloadStatus"),e.message,"bad");alert(e.message)}
+  finally{$("downloadBtn").disabled=false;$("downloadBtn").textContent="Download ready files as ZIP"}
+};
+refreshStatus();
+</script>
+</body>
+</html>
